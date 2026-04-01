@@ -1,0 +1,39 @@
+name: Windows RDP
+
+on: [workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 360
+
+    steps:
+    - name: Download Ngrok
+      run: |
+        Invoke-WebRequest https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-stable-windows-amd64.zip -OutFile ngrok.zip
+        Expand-Archive ngrok.zip
+
+    - name: Setup Ngrok Auth
+      run: |
+        .\ngrok\ngrok.exe authtoken 2QWX4WagucOoF96KSBN8csCYxaE_6AsWXjzHcKGYi4r43PAEV
+
+    - name: Enable RDP
+      run: |
+        Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -name "fDenyTSConnections" -value 0
+        Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+        Set-LocalUser -Name "runneradmin" -Password (ConvertTo-SecureString "YourPassword123!" -AsPlainText -Force)
+
+    - name: Start Ngrok Tunnel
+      run: |
+        Start-Process -NoNewWindow -FilePath ".\ngrok\ngrok.exe" -ArgumentList "tcp 3389"
+
+    - name: Show RDP Info
+      run: |
+        Start-Sleep -Seconds 10
+        Invoke-RestMethod http://127.0.0.1:4040/api/tunnels
+        Write-Output "USERNAME: runneradmin"
+        Write-Output "PASSWORD: YourPassword123!"
+
+    - name: Keep Alive
+      run: |
+        Start-Sleep -Seconds 21600
